@@ -1,0 +1,72 @@
+odom_node:
+  ros__parameters:
+    # Which estimator backend to use: "ekf" (Phase 1) or "factor_graph" (Phase 2).
+    estimator_type: "factor_graph"  # "ekf" | "factor_graph"
+    plumbing_mode: false             # Day-0 throwaway: dense ICP. Skip wall pipeline.
+    use_local_map: true              # Scan-to-local-map (true) vs frame-to-frame (false).
+
+    # Topic remapping (set via launch if you ever need to override).
+    lidar_topic: "/livox/amr/lidar"
+    imu_topic: "/livox/amr/imu"
+    gt_topic: "/odom_sim"  # eval-only — node uses for visualization comparison only
+
+    # Output
+    csv_path: "trajectory.csv"
+    publish_odom: true
+    odom_topic: "/odom_est"
+
+    # Rerun
+    rerun:
+      enabled: true
+      app_id: "lio_odom"
+      mode: "connect"      # "spawn" | "connect" | "save" | "off"
+      save_path: ""        # used when mode=="save"
+
+    # Deskewer
+    deskewer:
+      sweep_duration: 0.04   # seconds; ~26 Hz
+      imu_buffer_size: 500
+
+    # Preprocessor
+    preprocessor:
+      voxel_size: 0.10
+      z_min: -0.30
+      z_max:  1.80
+
+    # Wall extractor (RANSAC line)
+    wall_extractor:
+      dist_threshold: 0.05
+      min_inliers: 30
+      max_walls: 10
+      max_iter: 200
+
+    # Wall matcher (point-to-plane ICP on wall inlier clouds)
+    wall_matcher:
+      max_correspondence_dist: 0.5
+      max_iterations: 20
+      transformation_epsilon: 1.0e-6
+      sigma_meas_floor_trans: 0.01
+      sigma_meas_floor_yaw_deg: 0.5
+      normal_search_radius: 0.3
+
+    # Local map
+    local_map:
+      window_size: 10
+
+    # EKF (Phase 1)
+    ekf:
+      sigma_gyro: 0.005
+      sigma_gyro_bias: 1.0e-5
+      sigma_xy_process: 0.05
+      initial_bias_var: 1.0e-4
+      # Adaptive IMU-yaw trust: blend yaw with IMU above this rotation rate.
+      imu_trust_threshold: 0.17   # rad/s (~10°/s)
+      imu_trust_max: 0.7          # max IMU weight when gyro is high
+
+    # Factor graph (Phase 2)
+    factor_graph:
+      window_size: 10
+      sigma_gyro: 0.005
+      imu_xy_loose_sigma: 100.0
+      sigma_bias_prior: 1.0e-3
+      bias_init_keyframes: 20
